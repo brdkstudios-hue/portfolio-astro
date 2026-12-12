@@ -2684,6 +2684,33 @@ body.light .field.is-invalid textarea, body.light .field.is-invalid input { bord
 body.light .field-err { color: #dc2626; }
 .field.is-invalid .field-err { display: block; }
 body.sheet-open { overflow: hidden; }
+.sheet-hp {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.sheet-turnstile {
+  display: flex;
+  justify-content: flex-start;
+  min-height: 65px;
+}
+.sheet-status {
+  display: none;
+  margin: -10px 0 0;
+  font: 400 12px/1.45 'Figtree', sans-serif;
+  color: #a3a3a3;
+}
+.sheet-status.is-visible { display: block; }
+.sheet-status.is-error { color: #f87171; }
+.sheet-status.is-ok { color: var(--green); }
+body.light .sheet-status { color: var(--secondary); }
+body.light .sheet-status.is-error { color: #dc2626; }
+body.light .sheet-status.is-ok { color: #16a34a; }
 .sheet-actions { display: flex; flex-direction: column; gap: 12px; }
 .sheet-send { width: 100%; }
 .sheet-send.is-sending,

@@ -699,58 +699,19 @@ function openContact(presetIntent = null) {
   if (!w.classList.contains('open') && document.activeElement instanceof HTMLElement) {
     lastContactTrigger = document.activeElement;
   }
-  if (!w.querySelector('#contactForm')) {
-    w.innerHTML = `<div class="sheet-backdrop"></div>
-      <form class="sheet" id="contactForm" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" novalidate>
-        <div class="sheet-handle"><div></div></div>
-        <div class="sheet-head"><h2 id="sheetTitle">Start a Conversation</h2><button type="button" class="sheet-close" data-close-contact aria-label="Close">${ic('8ca9b.svg', 14)}</button></div>
-        <div class="sheet-intent">
-          <p class="sheet-intent-lbl">WHAT ARE WE COLLABORATING ON?</p>
-          <div class="sheet-chips" role="group" aria-label="Collaboration intent">
-            <span class="chip-pill" aria-hidden="true"></span>
-            ${CONTACT_INTENTS.map(([label]) => `<button type="button" class="intent-chip" data-intent="${label}" aria-pressed="false">${label}</button>`).join('')}
-          </div>
-        </div>
-        <div class="sheet-fields">
-          <div class="sheet-row">
-            <label class="field">
-              <span>NAME</span>
-              <input type="text" name="name" placeholder="Your name" autocomplete="name" maxlength="80" aria-describedby="err-name" required>
-              <span class="field-err" id="err-name" aria-live="polite"></span>
-            </label>
-            <label class="field">
-              <span>EMAIL</span>
-              <input type="email" name="email" placeholder="you@example.com" autocomplete="email" maxlength="120" aria-describedby="err-email" required>
-              <span class="field-err" id="err-email" aria-live="polite"></span>
-            </label>
-          </div>
-          <label class="field">
-            <span>MESSAGE</span>
-            <div class="sheet-subject-wrap" id="sheetSubjectWrap" aria-hidden="true">
-              <div class="sheet-subject-inner">
-                <div class="sheet-subject" id="sheetSubject">
-                  <span class="sheet-subject-k">Subject:</span>
-                  <span class="sheet-subject-v"><span class="sheet-subject-intent"></span> inquiry from <strong class="sheet-subject-name">[YOUR NAME]</strong></span>
-                </div>
-              </div>
-            </div>
-            <textarea name="message" rows="3" placeholder="How can I help you?" maxlength="2000" aria-describedby="err-message" required></textarea>
-            <span class="field-err" id="err-message" aria-live="polite"></span>
-          </label>
-        </div>
-        <div class="sheet-actions">
-          <button type="submit" class="btn-primary sheet-send" aria-label="Send Message">${animChars('Send Message')}</button>
-          <button type="button" class="sheet-cancel" data-close-contact>Cancel</button>
-        </div>
-      </form>`;
-
+  const formEl = $('contactForm');
+  if (formEl && !formEl.dataset.bound) {
+    formEl.dataset.bound = '1';
     const backdrop = w.querySelector('.sheet-backdrop');
-    const form = $('contactForm');
+    const form = formEl;
+    const initSendBtn = form.querySelector('.sheet-send');
+    if (initSendBtn) initSendBtn.innerHTML = animChars('Send Message');
     const handle = form.querySelector('.sheet-handle');
     const head = form.querySelector('.sheet-head');
     const nameInput = form.querySelector('input[name="name"]');
     const emailInput = form.querySelector('input[name="email"]');
     const msgInput = form.querySelector('textarea[name="message"]');
+    const statusEl = $('contactStatus');
     const fields = { name: nameInput, email: emailInput, message: msgInput };
     const subjectWrap = $('sheetSubjectWrap');
     const subjectEl = $('sheetSubject');
@@ -840,25 +801,32 @@ function openContact(presetIntent = null) {
       });
     });
 
+    const setStatus = (msg = '', kind = '') => {
+      if (!statusEl) return;
+      statusEl.textContent = msg;
+      statusEl.classList.toggle('is-visible', Boolean(msg));
+      statusEl.classList.toggle('is-error', kind === 'error');
+      statusEl.classList.toggle('is-ok', kind === 'ok');
+    };
+
     const getFieldErr = (key, val) => {
       const v = val.trim();
       if (key === 'name') {
-        if (!v) return 'Please enter your name.';
-        if (v.length < 2) return 'Name must be at least 2 characters.';
-        if (v.length > 80) return 'Name must be 80 characters or fewer.';
+        if (!v) return 'Nama wajib diisi.';
+        if (v.length > 100) return 'Nama maksimal 100 karakter.';
         if (containsBadWord(v)) return 'Please avoid using inappropriate language.';
         return '';
       }
       if (key === 'email') {
-        if (!v) return 'Please enter your email address.';
-        if (v.length > 120 || !EMAIL_RE.test(v)) return 'Please enter a valid email address.';
+        if (!v) return 'Email wajib diisi.';
+        if (v.length > 200 || !EMAIL_RE.test(v)) return 'Format email tidak valid (maksimal 200 karakter).';
         if (containsBadWord(v.split('@')[0])) return 'Please enter an appropriate email address.';
         return '';
       }
       if (key === 'message') {
-        if (!v) return 'Please write a short message.';
-        if (v.length < 10) return 'Message must be at least 10 characters.';
-        if (v.length > 2000) return 'Message must be 2000 characters or fewer.';
+        if (!v) return 'Pesan wajib diisi.';
+        if (v.length < 5) return 'Pesan minimal 5 karakter.';
+        if (v.length > 3000) return 'Pesan maksimal 3000 karakter.';
         if (containsBadWord(v)) return 'Please keep your message respectful and free of profanity.';
         return '';
       }
@@ -975,6 +943,7 @@ function openContact(presetIntent = null) {
       chipPill.style.transition = 'none';
       form.reset();
       Object.keys(fields).forEach(k => setFieldError(k, ''));
+      setStatus('');
       setIntent(null);
       subjectIntentEl.textContent = '';
       subjectNameEl.textContent = '[YOUR NAME]';
@@ -998,7 +967,7 @@ function openContact(presetIntent = null) {
       form._resetTimer = setTimeout(resetSheet, 340);
     };
 
-    form.addEventListener('submit', e => {
+    form.addEventListener('submit', async e => {
       e.preventDefault();
       const b = form.querySelector('.sheet-send');
       if (b.classList.contains('is-sent') || b.classList.contains('is-sending') || b.disabled) return;
@@ -1009,6 +978,7 @@ function openContact(presetIntent = null) {
         if (!validateField(key) && !firstInvalid) firstInvalid = fields[key];
       }
       if (firstInvalid) {
+        setStatus('Mohon periksa kembali isian formulir.', 'error');
         firstInvalid.focus();
         playUiFx('chip', false);
         return;
@@ -1020,15 +990,44 @@ function openContact(presetIntent = null) {
       const [toastTitle, toastMsg] = intentKey && TOAST_COPY[intentKey]
         ? TOAST_COPY[intentKey](firstName)
         : ['Message sent', `Thanks for reaching out, ${firstName}! Adi will get back to you soon.`];
+
       b.disabled = true;
-      b.classList.add('is-sent');
-      b.innerHTML = `<span class="sent-state"><svg class="sent-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4L6.6 11.8L12.8 4.6"/></svg><span>Message Sent</span></span>`;
-      playUiFx('submit');
-      form._submitTimer = setTimeout(() => {
-        form._submitTimer = null;
-        closeContact(true, true);
-        showToast(toastTitle, toastMsg, 4200);
-      }, 800);
+      b.classList.add('is-sending');
+      b.textContent = 'Mengirim...';
+      setStatus('Mengirim...', '');
+
+      try {
+        const res = await fetch('/api/contact', {
+          method: 'POST',
+          body: new FormData(form),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.ok) {
+          throw new Error(data?.error || 'Gagal mengirim pesan. Silakan coba lagi.');
+        }
+
+        b.classList.remove('is-sending');
+        b.classList.add('is-sent');
+        b.innerHTML = `<span class="sent-state"><svg class="sent-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4L6.6 11.8L12.8 4.6"/></svg><span>Message Sent</span></span>`;
+        setStatus('Pesan berhasil dikirim!', 'ok');
+        playUiFx('submit');
+        form._submitTimer = setTimeout(() => {
+          form._submitTimer = null;
+          resetSheet();
+          closeContact(false, true);
+          showToast(toastTitle, toastMsg, 4200);
+        }, 700);
+      } catch (err) {
+        b.disabled = false;
+        b.classList.remove('is-sending');
+        b.innerHTML = animChars('Send Message');
+        setStatus(err?.message || 'Gagal mengirim pesan. Silakan coba lagi.', 'error');
+        playUiFx('chip', false);
+      } finally {
+        if (window.turnstile && typeof window.turnstile.reset === 'function') {
+          window.turnstile.reset();
+        }
+      }
     });
     void w.offsetHeight;
   }
@@ -1291,20 +1290,48 @@ function closeExploreModal() {
 
 // Subtle, purposeful Web Audio tactile feedback engine (respects state.sound)
 let audioCtx = null;
+let audioMaster = null;
+const MASTER_GAIN = 3.2;
+
 function getAudioCtx() {
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return null;
-    if (!audioCtx) audioCtx = new Ctx();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (!audioCtx) {
+      audioCtx = new Ctx();
+      const comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -12;
+      comp.knee.value = 18;
+      comp.ratio.value = 6;
+      comp.attack.value = 0.002;
+      comp.release.value = 0.08;
+      const master = audioCtx.createGain();
+      master.gain.value = MASTER_GAIN;
+      master.connect(comp);
+      comp.connect(audioCtx.destination);
+      audioMaster = master;
+    }
     return audioCtx;
   } catch (_) { return null; }
 }
 
-function playTone({ type = 'sine', freq, toFreq, dur = 0.04, gain = 0.03, delay = 0, filterFreq = 0 }) {
+function withAudioCtx(fn) {
   const ctx = getAudioCtx();
-  if (!ctx) return;
-  try {
+  if (!ctx || !audioMaster) return;
+  const run = () => {
+    try { fn(ctx, audioMaster); } catch (_) {}
+  };
+  if (ctx.state === 'running') {
+    run();
+  } else {
+    ctx.resume().then(() => {
+      if (ctx.state === 'running') run();
+    }).catch(() => {});
+  }
+}
+
+function playTone({ type = 'sine', freq, toFreq, dur = 0.04, gain = 0.03, delay = 0, filterFreq = 0 }) {
+  withAudioCtx((ctx, out) => {
     const start = ctx.currentTime + delay;
     const osc = ctx.createOscillator();
     const amp = ctx.createGain();
@@ -1323,10 +1350,10 @@ function playTone({ type = 'sine', freq, toFreq, dur = 0.04, gain = 0.03, delay 
     } else {
       osc.connect(amp);
     }
-    amp.connect(ctx.destination);
+    amp.connect(out);
     osc.start(start);
     osc.stop(start + dur + 0.008);
-  } catch (_) {}
+  });
 }
 
 let noiseBuf = null;
@@ -1341,9 +1368,7 @@ function getNoiseBuf(ctx) {
 }
 
 function playNoise({ dur = 0.016, gain = 0.008, delay = 0, filterType = 'bandpass', filterFreq = 2000, q = 1.5 }) {
-  const ctx = getAudioCtx();
-  if (!ctx) return;
-  try {
+  withAudioCtx((ctx, out) => {
     const start = ctx.currentTime + delay;
     const src = ctx.createBufferSource();
     src.buffer = getNoiseBuf(ctx);
@@ -1357,10 +1382,10 @@ function playNoise({ dur = 0.016, gain = 0.008, delay = 0, filterType = 'bandpas
     amp.gain.exponentialRampToValueAtTime(0.0001, start + dur);
     src.connect(flt);
     flt.connect(amp);
-    amp.connect(ctx.destination);
+    amp.connect(out);
     src.start(start);
     src.stop(start + dur + 0.006);
-  } catch (_) {}
+  });
 }
 
 function playThemeToggleFx(toLight) {
@@ -1466,11 +1491,33 @@ function playUiFx(kind, arg) {
 // Unlock Web Audio cleanly on first user gesture to avoid browser autoplay warnings on hover
 let audioUnlocked = false;
 const unlockAudio = () => {
-  if (audioUnlocked) return;
-  audioUnlocked = true;
-  if (state.sound) getAudioCtx();
+  if (audioUnlocked && audioCtx && audioCtx.state === 'running') return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const prime = () => {
+    try {
+      const buf = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch (_) {}
+    if (ctx.state === 'running') audioUnlocked = true;
+  };
+  if (ctx.state === 'running') {
+    audioUnlocked = true;
+  } else {
+    ctx.resume().then(prime).catch(() => {});
+  }
 };
-['pointerdown', 'keydown', 'click'].forEach(ev => addEventListener(ev, unlockAudio, { capture: true, passive: true }));
+['touchstart', 'touchend', 'pointerdown', 'keydown', 'click'].forEach(ev =>
+  addEventListener(ev, unlockAudio, { capture: true, passive: true })
+);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && audioCtx && audioCtx.state === 'suspended') {
+    audioUnlocked = false;
+  }
+});
 
 // Subtle, anti-spam hover micro-SFX for intentional interactive controls
 (() => {

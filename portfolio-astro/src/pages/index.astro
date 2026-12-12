@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Preloader from '../components/Preloader.astro';
+import ContactForm from '../components/ContactForm.astro';
 ---
 
 <Layout title="UX Research & Designer">
@@ -25,7 +26,9 @@ import Preloader from '../components/Preloader.astro';
 			></path>
 		</svg>
 	</button>
-	<div class="sheet-wrap" id="contactSheet" aria-hidden="true"></div>
+	<div class="sheet-wrap" id="contactSheet" aria-hidden="true">
+		<ContactForm />
+	</div>
 	<div class="exp-modal" id="exploreModal" aria-hidden="true"></div>
 	<div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="true"></div>
 

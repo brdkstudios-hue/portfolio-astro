@@ -1,0 +1,12 @@
+# environment variables & local secrets
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+
+# cloudflare / build / dependencies
+.wrangler/
+node_modules/
+portfolio-astro/dist/
+portfolio-astro/.astro/
+portfolio-astro/node_modules/

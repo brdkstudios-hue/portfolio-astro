@@ -1,0 +1,71 @@
+---
+const CONTACT_INTENTS = [
+	'Full Design Coverage',
+	'UX Research & Audit',
+	'Design & Motion',
+	'Coffee Chat',
+];
+---
+
+<div class="sheet-backdrop"></div>
+<form class="sheet" id="contactForm" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" novalidate>
+	<div class="sheet-handle"><div></div></div>
+	<div class="sheet-head">
+		<h2 id="sheetTitle">Start a Conversation</h2>
+		<button type="button" class="sheet-close" data-close-contact aria-label="Close">
+			<img class="ic" src="/assets/8ca9b.svg" width="14" height="14" alt="" />
+		</button>
+	</div>
+	<div class="sheet-intent">
+		<p class="sheet-intent-lbl">WHAT ARE WE COLLABORATING ON?</p>
+		<div class="sheet-chips" role="group" aria-label="Collaboration intent">
+			<span class="chip-pill" aria-hidden="true"></span>
+			{CONTACT_INTENTS.map((label) => (
+				<button type="button" class="intent-chip" data-intent={label} aria-pressed="false">{label}</button>
+			))}
+		</div>
+	</div>
+	<div class="sheet-fields">
+		<div class="sheet-hp" aria-hidden="true">
+			<label>
+				Website
+				<input type="text" name="website" tabindex="-1" autocomplete="off" />
+			</label>
+		</div>
+		<div class="sheet-row">
+			<label class="field">
+				<span>NAME</span>
+				<input type="text" name="name" placeholder="Your name" autocomplete="name" maxlength="100" aria-describedby="err-name" required />
+				<span class="field-err" id="err-name" aria-live="polite"></span>
+			</label>
+			<label class="field">
+				<span>EMAIL</span>
+				<input type="email" name="email" placeholder="you@example.com" autocomplete="email" maxlength="200" aria-describedby="err-email" required />
+				<span class="field-err" id="err-email" aria-live="polite"></span>
+			</label>
+		</div>
+		<label class="field">
+			<span>MESSAGE</span>
+			<div class="sheet-subject-wrap" id="sheetSubjectWrap" aria-hidden="true">
+				<div class="sheet-subject-inner">
+					<div class="sheet-subject" id="sheetSubject">
+						<span class="sheet-subject-k">Subject:</span>
+						<span class="sheet-subject-v"><span class="sheet-subject-intent"></span> inquiry from <strong class="sheet-subject-name">[YOUR NAME]</strong></span>
+					</div>
+				</div>
+			</div>
+			<textarea name="message" rows="3" placeholder="How can I help you?" minlength="5" maxlength="3000" aria-describedby="err-message" required></textarea>
+			<span class="field-err" id="err-message" aria-live="polite"></span>
+		</label>
+	</div>
+	<div class="sheet-turnstile">
+		<div class="cf-turnstile" data-sitekey="0x4AAAAAAGsLOmiP8wRsV8q0" data-theme="auto"></div>
+	</div>
+	<p class="sheet-status" id="contactStatus" role="status" aria-live="polite"></p>
+	<div class="sheet-actions">
+		<button type="submit" class="btn-primary sheet-send" aria-label="Send Message">Send Message</button>
+		<button type="button" class="sheet-cancel" data-close-contact>Cancel</button>
+	</div>
+</form>
+
+<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
