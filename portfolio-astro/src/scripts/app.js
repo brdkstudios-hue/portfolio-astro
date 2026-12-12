@@ -711,6 +711,7 @@ function openContact(presetIntent = null) {
     const nameInput = form.querySelector('input[name="name"]');
     const emailInput = form.querySelector('input[name="email"]');
     const msgInput = form.querySelector('textarea[name="message"]');
+    const subjectInput = form.querySelector('input[name="subject"]');
     const statusEl = $('contactStatus');
     const fields = { name: nameInput, email: emailInput, message: msgInput };
     const subjectWrap = $('sheetSubjectWrap');
@@ -761,11 +762,13 @@ function openContact(presetIntent = null) {
       if (!selectedIntent) {
         subjectWrap.classList.remove('open');
         subjectWrap.setAttribute('aria-hidden', 'true');
+        if (subjectInput) subjectInput.value = '';
         return;
       }
       subjectIntentEl.textContent = selectedIntent;
       const typedName = nameInput.value.trim();
       subjectNameEl.textContent = typedName || '[YOUR NAME]';
+      if (subjectInput) subjectInput.value = typedName ? `${selectedIntent} inquiry from ${typedName}` : `${selectedIntent} inquiry`;
       subjectWrap.classList.add('open');
       subjectWrap.setAttribute('aria-hidden', 'false');
     };

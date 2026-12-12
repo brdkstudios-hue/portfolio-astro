@@ -34,6 +34,10 @@ export default {
     const name = String(formData.get('name') ?? '')
       .replace(/[\r\n]+/g, ' ')
       .trim();
+    const rawSubject = String(formData.get('subject') ?? '')
+      .replace(/[\r\n]+/g, ' ')
+      .trim()
+      .slice(0, 200);
     const email = String(formData.get('email') ?? '').trim();
     const message = String(formData.get('message') ?? '').trim();
     const turnstileToken = String(formData.get('cf-turnstile-response') ?? '').trim();
@@ -87,6 +91,8 @@ export default {
       return json({ ok: false, error: 'Konfigurasi layanan email belum tersedia.' }, 502);
     }
 
+    const emailSubject = rawSubject || `Pesan baru dari ${name}`;
+
     try {
       const resendRes = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -98,8 +104,8 @@ export default {
           from: env.FROM_EMAIL,
           to: [env.TO_EMAIL],
           reply_to: email,
-          subject: `Pesan baru dari ${name}`,
-          text: `Nama: ${name}\nEmail: ${email}\n\n${message}`,
+          subject: emailSubject,
+          text: `Subject: ${emailSubject}\nNama: ${name}\nEmail: ${email}\n\n${message}`,
         }),
       });
 
