@@ -665,6 +665,49 @@ function showToast(title, message, duration = 4200) {
 }
 
 let lastContactTrigger = null;
+let turnstileWidgetId = null;
+let turnstileRenderTimer = null;
+
+function removeTurnstile() {
+  if (turnstileRenderTimer) {
+    clearTimeout(turnstileRenderTimer);
+    turnstileRenderTimer = null;
+  }
+  if (turnstileWidgetId !== null && window.turnstile && typeof window.turnstile.remove === 'function') {
+    try { window.turnstile.remove(turnstileWidgetId); } catch (_) {}
+  }
+  turnstileWidgetId = null;
+}
+
+function mountTurnstile(attempt = 0) {
+  const sheet = $('contactSheet');
+  const el = $('contactTurnstile');
+  if (!sheet || !sheet.classList.contains('open') || !el) return;
+  if (window.turnstile && typeof window.turnstile.render === 'function') {
+    if (turnstileWidgetId !== null) return;
+    el.innerHTML = '';
+    const statusEl = $('contactStatus');
+    turnstileWidgetId = window.turnstile.render(el, {
+      sitekey: el.dataset.sitekey || '0x4AAAAAAGsLOmiP8wRsV8q0',
+      theme: document.body.classList.contains('light') ? 'light' : 'dark',
+      'expired-callback': () => {
+        if (turnstileWidgetId !== null && window.turnstile) {
+          try { window.turnstile.reset(turnstileWidgetId); } catch (_) {}
+        }
+      },
+      'error-callback': () => {
+        if (statusEl) {
+          statusEl.textContent = 'Verifikasi Turnstile gagal dimuat. Pastikan domain terdaftar & tidak diblokir ad-blocker.';
+          statusEl.className = 'sheet-status is-visible is-error';
+        }
+      },
+    });
+    return;
+  }
+  if (attempt < 40) {
+    turnstileRenderTimer = setTimeout(() => mountTurnstile(attempt + 1), 150);
+  }
+}
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const BAD_WORDS = [
   // Indonesian
@@ -1027,8 +1070,8 @@ function openContact(presetIntent = null) {
         setStatus(err?.message || 'Gagal mengirim pesan. Silakan coba lagi.', 'error');
         playUiFx('chip', false);
       } finally {
-        if (window.turnstile && typeof window.turnstile.reset === 'function') {
-          window.turnstile.reset();
+        if (window.turnstile && turnstileWidgetId !== null && typeof window.turnstile.reset === 'function') {
+          try { window.turnstile.reset(turnstileWidgetId); } catch (_) {}
         }
       }
     });
@@ -1047,6 +1090,7 @@ function openContact(presetIntent = null) {
   document.body.classList.add('sheet-open');
   if (!wasOpen) {
     playUiFx('sheet', true);
+    requestAnimationFrame(() => mountTurnstile());
     const focusTarget = form?.querySelector('input[name="name"]') || form?.querySelector('.sheet-close');
     if (focusTarget) requestAnimationFrame(() => focusTarget.focus({ preventScroll: true }));
   }
@@ -1066,6 +1110,9 @@ function closeContact(shouldReset = false, silent = false) {
   w.setAttribute('aria-hidden', 'true');
   document.body.classList.remove('sheet-open');
   if (wasOpen && !silent) playUiFx('sheet', false);
+  setTimeout(() => {
+    if (!w.classList.contains('open')) removeTurnstile();
+  }, 340);
   if (shouldReset && form && form._scheduleReset) {
     form._scheduleReset();
   }

@@ -60,7 +60,7 @@ const CONTACT_INTENTS = [
 		</label>
 	</div>
 	<div class="sheet-turnstile">
-		<div class="cf-turnstile" data-sitekey="0x4AAAAAAGsLOmiP8wRsV8q0" data-theme="auto"></div>
+		<div class="cf-turnstile" id="contactTurnstile" data-sitekey="0x4AAAAAAGsLOmiP8wRsV8q0"></div>
 	</div>
 	<p class="sheet-status" id="contactStatus" role="status" aria-live="polite"></p>
 	<div class="sheet-actions">
@@ -69,4 +69,4 @@ const CONTACT_INTENTS = [
 	</div>
 </form>
 
-<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
