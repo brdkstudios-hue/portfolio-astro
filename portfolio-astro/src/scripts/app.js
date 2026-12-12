@@ -668,17 +668,6 @@ let lastContactTrigger = null;
 let turnstileWidgetId = null;
 let turnstileRenderTimer = null;
 
-function removeTurnstile() {
-  if (turnstileRenderTimer) {
-    clearTimeout(turnstileRenderTimer);
-    turnstileRenderTimer = null;
-  }
-  if (turnstileWidgetId !== null && window.turnstile && typeof window.turnstile.remove === 'function') {
-    try { window.turnstile.remove(turnstileWidgetId); } catch (_) {}
-  }
-  turnstileWidgetId = null;
-}
-
 function mountTurnstile(attempt = 0) {
   const sheet = $('contactSheet');
   const el = $('contactTurnstile');
@@ -690,6 +679,12 @@ function mountTurnstile(attempt = 0) {
     turnstileWidgetId = window.turnstile.render(el, {
       sitekey: el.dataset.sitekey || '0x4AAAAAAGsLOmiP8wRsV8q0',
       theme: document.body.classList.contains('light') ? 'light' : 'dark',
+      callback: () => {
+        if (statusEl && statusEl.classList.contains('is-error')) {
+          statusEl.textContent = '';
+          statusEl.className = 'sheet-status';
+        }
+      },
       'expired-callback': () => {
         if (turnstileWidgetId !== null && window.turnstile) {
           try { window.turnstile.reset(turnstileWidgetId); } catch (_) {}
@@ -1030,6 +1025,13 @@ function openContact(presetIntent = null) {
         return;
       }
 
+      const tokenInput = form.querySelector('input[name="cf-turnstile-response"]');
+      if (!tokenInput || !tokenInput.value.trim()) {
+        setStatus('Tunggu sebentar, verifikasi keamanan Turnstile masih berjalan...', 'error');
+        playUiFx('chip', false);
+        return;
+      }
+
       const rawName = nameInput.value.trim();
       const firstName = rawName ? rawName.split(/\s+/)[0] : 'there';
       const intentKey = selectedIntent;
@@ -1090,7 +1092,11 @@ function openContact(presetIntent = null) {
   document.body.classList.add('sheet-open');
   if (!wasOpen) {
     playUiFx('sheet', true);
-    requestAnimationFrame(() => mountTurnstile());
+    if (turnstileRenderTimer) clearTimeout(turnstileRenderTimer);
+    turnstileRenderTimer = setTimeout(() => {
+      turnstileRenderTimer = null;
+      mountTurnstile();
+    }, 120);
     const focusTarget = form?.querySelector('input[name="name"]') || form?.querySelector('.sheet-close');
     if (focusTarget) requestAnimationFrame(() => focusTarget.focus({ preventScroll: true }));
   }
@@ -1110,9 +1116,10 @@ function closeContact(shouldReset = false, silent = false) {
   w.setAttribute('aria-hidden', 'true');
   document.body.classList.remove('sheet-open');
   if (wasOpen && !silent) playUiFx('sheet', false);
-  setTimeout(() => {
-    if (!w.classList.contains('open')) removeTurnstile();
-  }, 340);
+  if (turnstileRenderTimer) {
+    clearTimeout(turnstileRenderTimer);
+    turnstileRenderTimer = null;
+  }
   if (shouldReset && form && form._scheduleReset) {
     form._scheduleReset();
   }
