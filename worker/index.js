@@ -23,14 +23,14 @@ export default {
     }
 
     if (request.method !== 'POST') {
-      return json({ ok: false, error: 'Metode tidak diizinkan.' }, 405);
+      return json({ ok: false, error: 'Method not allowed.' }, 405);
     }
 
     let formData;
     try {
       formData = await request.formData();
     } catch {
-      return json({ ok: false, error: 'Format data formulir tidak valid.' }, 400);
+      return json({ ok: false, error: 'Invalid form submission.' }, 400);
     }
 
     // Honeypot check: return success silently without sending email
@@ -51,20 +51,20 @@ export default {
     const turnstileToken = String(formData.get('cf-turnstile-response') ?? '').trim();
 
     if (!name) {
-      return json({ ok: false, error: 'Nama wajib diisi.' }, 400);
+      return json({ ok: false, error: 'Please enter your name.' }, 400);
     }
     if (name.length > 100) {
-      return json({ ok: false, error: 'Nama maksimal 100 karakter.' }, 400);
+      return json({ ok: false, error: 'Name must be 100 characters or fewer.' }, 400);
     }
     if (!email || email.length > 200 || !EMAIL_RE.test(email)) {
-      return json({ ok: false, error: 'Format email tidak valid (maksimal 200 karakter).' }, 400);
+      return json({ ok: false, error: 'Please enter a valid email address (max 200 characters).' }, 400);
     }
     if (message.length < 5 || message.length > 3000) {
-      return json({ ok: false, error: 'Pesan harus berisi 5 hingga 3000 karakter.' }, 400);
+      return json({ ok: false, error: 'Message must be between 5 and 3000 characters.' }, 400);
     }
 
     if (!turnstileToken || !env.TURNSTILE_SECRET) {
-      return json({ ok: false, error: 'Verifikasi keamanan Turnstile gagal.' }, 403);
+      return json({ ok: false, error: 'Turnstile security verification failed.' }, 403);
     }
 
     const body = new URLSearchParams({
@@ -92,14 +92,14 @@ export default {
     }
 
     if (!verifyOk) {
-      return json({ ok: false, error: 'Verifikasi Turnstile gagal. Silakan coba lagi.' }, 403);
+      return json({ ok: false, error: 'Turnstile verification failed. Please try again.' }, 403);
     }
 
     if (!env.RESEND_API_KEY || !env.FROM_EMAIL || !env.TO_EMAIL) {
-      return json({ ok: false, error: 'Konfigurasi layanan email belum tersedia.' }, 502);
+      return json({ ok: false, error: 'Email service is not configured.' }, 502);
     }
 
-    const emailSubject = rawSubject || `Pesan baru dari ${name}`;
+    const emailSubject = rawSubject || `New message from ${name}`;
     const safeName = escapeHtml(name);
     const safeEmail = escapeHtml(email);
     const safeMessageHtml = escapeHtml(message).replace(/\r?\n/g, '<br>');
@@ -119,9 +119,9 @@ export default {
           headers: {
             'X-Entity-Ref-ID': crypto.randomUUID(),
           },
-          text: `Nama: ${name}\nEmail: ${email}\n\n${message}`,
+          text: `Name: ${name}\nEmail: ${email}\n\n${message}`,
           html: `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;line-height:1.6;color:#18181b;max-width:600px">
-  <p style="margin:0 0 12px;font-size:13px;color:#52525b"><strong>Nama:</strong> ${safeName}<br><strong>Email:</strong> <a href="mailto:${safeEmail}">${safeEmail}</a></p>
+  <p style="margin:0 0 12px;font-size:13px;color:#52525b"><strong>Name:</strong> ${safeName}<br><strong>Email:</strong> <a href="mailto:${safeEmail}">${safeEmail}</a></p>
   <hr style="border:0;border-top:1px solid #e4e4e7;margin:12px 0">
   <p style="margin:0;white-space:normal">${safeMessageHtml}</p>
 </div>`,
@@ -129,10 +129,10 @@ export default {
       });
 
       if (!resendRes.ok) {
-        return json({ ok: false, error: 'Gagal mengirim pesan. Silakan coba beberapa saat lagi.' }, 502);
+        return json({ ok: false, error: 'Failed to send message. Please try again shortly.' }, 502);
       }
     } catch {
-      return json({ ok: false, error: 'Gagal menghubungi layanan email. Silakan coba lagi.' }, 502);
+      return json({ ok: false, error: 'Unable to reach the email service. Please try again.' }, 502);
     }
 
     return json({ ok: true });

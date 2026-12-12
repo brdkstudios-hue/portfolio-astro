@@ -692,7 +692,7 @@ function mountTurnstile(attempt = 0) {
       },
       'error-callback': () => {
         if (statusEl) {
-          statusEl.textContent = 'Verifikasi Turnstile gagal dimuat. Pastikan domain terdaftar & tidak diblokir ad-blocker.';
+          statusEl.textContent = 'Turnstile verification failed to load. Please check that the domain is allowed and no ad-blocker is blocking it.';
           statusEl.className = 'sheet-status is-visible is-error';
         }
       },
@@ -853,21 +853,21 @@ function openContact(presetIntent = null) {
     const getFieldErr = (key, val) => {
       const v = val.trim();
       if (key === 'name') {
-        if (!v) return 'Nama wajib diisi.';
-        if (v.length > 100) return 'Nama maksimal 100 karakter.';
+        if (!v) return 'Please enter your name.';
+        if (v.length > 100) return 'Name must be 100 characters or fewer.';
         if (containsBadWord(v)) return 'Please avoid using inappropriate language.';
         return '';
       }
       if (key === 'email') {
-        if (!v) return 'Email wajib diisi.';
-        if (v.length > 200 || !EMAIL_RE.test(v)) return 'Format email tidak valid (maksimal 200 karakter).';
+        if (!v) return 'Please enter your email address.';
+        if (v.length > 200 || !EMAIL_RE.test(v)) return 'Please enter a valid email address (max 200 characters).';
         if (containsBadWord(v.split('@')[0])) return 'Please enter an appropriate email address.';
         return '';
       }
       if (key === 'message') {
-        if (!v) return 'Pesan wajib diisi.';
-        if (v.length < 5) return 'Pesan minimal 5 karakter.';
-        if (v.length > 3000) return 'Pesan maksimal 3000 karakter.';
+        if (!v) return 'Please write a short message.';
+        if (v.length < 5) return 'Message must be at least 5 characters.';
+        if (v.length > 3000) return 'Message must be 3000 characters or fewer.';
         if (containsBadWord(v)) return 'Please keep your message respectful and free of profanity.';
         return '';
       }
@@ -1019,7 +1019,7 @@ function openContact(presetIntent = null) {
         if (!validateField(key) && !firstInvalid) firstInvalid = fields[key];
       }
       if (firstInvalid) {
-        setStatus('Mohon periksa kembali isian formulir.', 'error');
+        setStatus('Please review the highlighted fields.', 'error');
         firstInvalid.focus();
         playUiFx('chip', false);
         return;
@@ -1027,7 +1027,7 @@ function openContact(presetIntent = null) {
 
       const tokenInput = form.querySelector('input[name="cf-turnstile-response"]');
       if (!tokenInput || !tokenInput.value.trim()) {
-        setStatus('Tunggu sebentar, verifikasi keamanan Turnstile masih berjalan...', 'error');
+        setStatus('Please wait a moment while security verification completes...', 'error');
         playUiFx('chip', false);
         return;
       }
@@ -1041,8 +1041,8 @@ function openContact(presetIntent = null) {
 
       b.disabled = true;
       b.classList.add('is-sending');
-      b.textContent = 'Mengirim...';
-      setStatus('Mengirim...', '');
+      b.textContent = 'Sending...';
+      setStatus('Sending...', '');
 
       try {
         const res = await fetch('/api/contact', {
@@ -1051,13 +1051,13 @@ function openContact(presetIntent = null) {
         });
         const data = await res.json().catch(() => null);
         if (!res.ok || !data?.ok) {
-          throw new Error(data?.error || 'Gagal mengirim pesan. Silakan coba lagi.');
+          throw new Error(data?.error || 'Failed to send message. Please try again.');
         }
 
         b.classList.remove('is-sending');
         b.classList.add('is-sent');
         b.innerHTML = `<span class="sent-state"><svg class="sent-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4L6.6 11.8L12.8 4.6"/></svg><span>Message Sent</span></span>`;
-        setStatus('Pesan berhasil dikirim!', 'ok');
+        setStatus('Message sent!', 'ok');
         playUiFx('submit');
         form._submitTimer = setTimeout(() => {
           form._submitTimer = null;
@@ -1069,7 +1069,7 @@ function openContact(presetIntent = null) {
         b.disabled = false;
         b.classList.remove('is-sending');
         b.innerHTML = animChars('Send Message');
-        setStatus(err?.message || 'Gagal mengirim pesan. Silakan coba lagi.', 'error');
+        setStatus(err?.message || 'Failed to send message. Please try again.', 'error');
         playUiFx('chip', false);
       } finally {
         if (window.turnstile && turnstileWidgetId !== null && typeof window.turnstile.reset === 'function') {
