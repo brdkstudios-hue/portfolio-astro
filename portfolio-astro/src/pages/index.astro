@@ -1,0 +1,37 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Preloader from '../components/Preloader.astro';
+---
+
+<Layout title="UX Research & Designer">
+	<Preloader />
+	<div class="app">
+		<aside class="col left" id="left"></aside>
+		<main class="col center" id="center"></main>
+		<aside class="col right" id="right"></aside>
+	</div>
+	<div class="m" id="m"></div>
+	<div class="fade-top" id="fadeTop"><span></span></div>
+	<div class="fade"><span></span></div>
+	<nav class="tabs" id="tabs"></nav>
+	<button type="button" class="to-top" id="toTop" data-act="top" aria-label="Back to top">
+		<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+			<path
+				d="M8 12.5V3.5M4 7.5L8 3.5L12 7.5"
+				stroke="currentColor"
+				stroke-width="1.6"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			></path>
+		</svg>
+	</button>
+	<div class="sheet-wrap" id="contactSheet" aria-hidden="true"></div>
+	<div class="exp-modal" id="exploreModal" aria-hidden="true"></div>
+	<div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="true"></div>
+
+	<script>
+		import '../scripts/preloader.js';
+		import '../scripts/app.js';
+		import '../scripts/mobile.js';
+	</script>
+</Layout>
