@@ -102,7 +102,6 @@ export default {
     const emailSubject = rawSubject || `Pesan baru dari ${name}`;
     const safeName = escapeHtml(name);
     const safeEmail = escapeHtml(email);
-    const safeSubject = escapeHtml(emailSubject);
     const safeMessageHtml = escapeHtml(message).replace(/\r?\n/g, '<br>');
 
     try {
@@ -120,9 +119,9 @@ export default {
           headers: {
             'X-Entity-Ref-ID': crypto.randomUUID(),
           },
-          text: `Subject: ${emailSubject}\nNama: ${name}\nEmail: ${email}\n\n${message}`,
+          text: `Nama: ${name}\nEmail: ${email}\n\n${message}`,
           html: `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;line-height:1.6;color:#18181b;max-width:600px">
-  <p style="margin:0 0 12px;font-size:13px;color:#52525b"><strong>Subject:</strong> ${safeSubject}<br><strong>Nama:</strong> ${safeName}<br><strong>Email:</strong> <a href="mailto:${safeEmail}">${safeEmail}</a></p>
+  <p style="margin:0 0 12px;font-size:13px;color:#52525b"><strong>Nama:</strong> ${safeName}<br><strong>Email:</strong> <a href="mailto:${safeEmail}">${safeEmail}</a></p>
   <hr style="border:0;border-top:1px solid #e4e4e7;margin:12px 0">
   <p style="margin:0;white-space:normal">${safeMessageHtml}</p>
 </div>`,
